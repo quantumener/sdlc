@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Threshold Walkthrough Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<style>
+/* Layout: sticky bar, one runway that spans the whole programme, then phase rail beside the working panel. */
+:root{
+  --bg:#F3F6FA; --surface:#FFFFFF; --surface-2:#E9EFF6; --ink:#0B2A4A; --ink-2:#4A5F75; --line:#D1DCE8;
+  --blue:#0473EA; --on-blue:#FFFFFF; --blue-soft:#E3EEFC; --green:#1B8F3A; --green-soft:#E1F4E6;
+  --amber:#8F5300; --amber-soft:#FFF0D2; --red:#BF3328; --code-bg:#0B2A4A; --code-ink:#D9E6F4; --bar-bg:#F3F6FA;
+  --f-ui:"SC Prosper Sans",Arial,"Helvetica Neue",Helvetica,sans-serif;
+  --f-mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#071526; --surface:#0D2240; --surface-2:#12304F; --ink:#E6EEF8; --ink-2:#9CB1C7; --line:#1F3E5E;
+    --blue:#4C9EFF; --on-blue:#04101D; --blue-soft:#0F3258; --green:#45C768; --green-soft:#0E3924;
+    --amber:#EFB24B; --amber-soft:#382807; --red:#FF7B6F; --code-bg:#040F1C; --code-ink:#CFE0F2; --bar-bg:#071526;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#071526; --surface:#0D2240; --surface-2:#12304F; --ink:#E6EEF8; --ink-2:#9CB1C7; --line:#1F3E5E;
+  --blue:#4C9EFF; --on-blue:#04101D; --blue-soft:#0F3258; --green:#45C768; --green-soft:#0E3924;
+  --amber:#EFB24B; --amber-soft:#382807; --red:#FF7B6F; --code-bg:#040F1C; --code-ink:#CFE0F2; --bar-bg:#071526;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-ui);padding-block:0 48px;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bar-bg)}
+h1,h2,h3,h4{margin:0;line-height:1.2;text-wrap:balance}
+p{margin:0}
+code,.mono{font-family:var(--f-mono);font-size:.92em}
+code{background:var(--surface-2);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bar-bg);border-bottom:1px solid var(--line)}
+.bar-in{display:flex;align-items:center;gap:20px;min-height:52px;flex-wrap:wrap;padding-block:6px}
+.brand{font-size:17px;font-weight:700;letter-spacing:.01em}
+.brand small{font:400 11px var(--f-mono);color:var(--ink-2);margin-left:8px}
+.tabs{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--blue)}
+.tab:hover{color:var(--ink)}
+.reset{background:none;border:1px solid var(--line);border-radius:4px;padding:5px 10px;font-size:12px;color:var(--ink-2)}
+.reset.arm{border-color:var(--red);color:var(--red)}
+
+/* shared bits */
+.view{padding-top:24px}
+.lede{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-bottom:12px}
+.lede h1{font-size:22px}
+.lede .meta{color:var(--ink-2);font-size:13px}
+.pill{display:inline-block;font:600 11px var(--f-mono);padding:2px 7px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.pill.g{background:var(--green-soft);color:var(--green)}
+.pill.b{background:var(--blue-soft);color:var(--blue)}
+.pill.a{background:var(--amber-soft);color:var(--amber)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface);flex-wrap:wrap}
+.seg button{background:none;border:0;padding:6px 12px;font-size:13px;color:var(--ink-2);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.tools .lbl{font-size:12px;color:var(--ink-2)}
+.scroll{overflow-x:auto;border:1px solid var(--line);background:var(--surface);border-radius:8px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+th{font-size:12px;color:var(--ink-2);font-weight:600;background:var(--surface-2)}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.on td{background:var(--blue-soft)}
+
+/* checkbox */
+.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:3px 0}
+.chk input{position:absolute;opacity:0;width:18px;height:18px;margin:0}
+.chk .box{flex:none;width:18px;height:18px;border:1.5px solid var(--ink-2);border-radius:4px;margin-top:1px;display:grid;place-items:center;background:var(--surface);transition:background .15s,border-color .15s}
+.chk .box::after{content:"";width:9px;height:5px;border-left:2px solid var(--on-blue);border-bottom:2px solid var(--on-blue);transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .15s}
+.chk input:checked+.box{background:var(--green);border-color:var(--green)}
+.chk input:checked+.box::after{transform:rotate(-45deg) scale(1)}
+.chk input:focus-visible+.box{outline:2px solid var(--blue);outline-offset:2px}
+.chk input:checked~.txt{color:var(--ink-2)}
+.chk .txt{min-width:0;overflow-wrap:anywhere}
+
+/* runway */
+.runway{display:block;width:100%;min-width:760px;height:auto}
+.runway text{font-family:var(--f-mono);font-size:11px;fill:var(--ink-2)}
+.runway .ax{stroke:var(--line);stroke-width:1}
+.runway .rowl{fill:var(--ink);font-weight:700}
+.runway .pb{fill:var(--blue);opacity:.5;cursor:pointer;transition:opacity .2s}
+.runway .pb:hover{opacity:.8}
+.runway .pg.sel .pb{opacity:1}
+.runway .pg text{fill:var(--on-blue);font-weight:700;pointer-events:none}
+.runway .pg:focus-visible{outline:none}
+.runway .pg:focus-visible .pb{stroke:var(--ink);stroke-width:2}
+.runway .gd{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.runway .gd.sel{fill:var(--green);stroke:var(--green)}
+.runway .env{fill:var(--blue-soft);stroke:var(--blue);stroke-width:1}
+.runway .pil{fill:var(--green-soft);stroke:var(--green);stroke-width:1}
+.runway .hyp{fill:none;stroke:var(--green);stroke-width:1;stroke-dasharray:4 3}
+.runway .gl{stroke:var(--green);stroke-width:2}
+.runway .td{stroke:var(--amber);stroke-width:1.5;stroke-dasharray:3 3}
+.runway text.g{fill:var(--green);font-weight:700}
+.runway text.a{fill:var(--amber);font-weight:700}
+.anim .pb,.anim .env,.anim .pil,.anim .hyp{transform-box:fill-box;transform-origin:left center;animation:grow .8s cubic-bezier(.2,.7,.2,1) both}
+.anim .pg:nth-of-type(2) .pb{animation-delay:.08s}.anim .pg:nth-of-type(3) .pb{animation-delay:.16s}.anim .pg:nth-of-type(4) .pb{animation-delay:.24s}.anim .pg:nth-of-type(5) .pb{animation-delay:.32s}.anim .pg:nth-of-type(6) .pb{animation-delay:.4s}
+.anim .env{animation-delay:.5s}.anim .pil,.anim .hyp{animation-delay:.7s}
+.anim .gl{stroke-dasharray:400;animation:draw .9s .6s ease-out both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes draw{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+
+/* plan split */
+.split{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+.rail{display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px)}
+.rail button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 11px;display:grid;grid-template-columns:auto 1fr;gap:0 10px}
+.rail button .id{font:700 13px var(--f-mono);grid-row:span 2;align-self:center}
+.rail button .nm{font-weight:600;font-size:13px;line-height:1.25}
+.rail button .sub{font:11px var(--f-mono);color:var(--ink-2)}
+.rail button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rail button[aria-pressed="true"] .sub{color:inherit;opacity:.8}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;min-width:0}
+.panel h2{font-size:21px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 14px;font-size:13px;color:var(--ink-2)}
+.facts b{color:var(--ink);font-weight:600}
+.gate{border:1px solid var(--green);background:var(--green-soft);border-radius:6px;padding:12px 14px;margin:14px 0}
+.gate h3{font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.col{border-top:2px solid var(--blue);padding-top:8px;min-width:0}
+.col h3{font-size:13px;display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+.col.ev{border-top-color:var(--green)}
+.steps-link{margin-top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
+.steps-link a{font:600 12px var(--f-mono);text-decoration:none;border:1px solid var(--blue);border-radius:4px;padding:2px 8px}
+
+/* runbook */
+.prog{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;min-width:140px;flex:1;max-width:320px}
+.prog i{display:block;height:100%;background:var(--green);transition:width .4s}
+.rb{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.st{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.st.next{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.st.na{opacity:.55}
+.st.hide{display:none}
+.sth{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px 12px;align-items:center;padding:10px 14px}
+.sth .num{font:700 15px var(--f-mono);color:var(--ink-2)}
+.sth .tt{font-weight:600;background:none;border:0;text-align:left;padding:4px 0;min-width:0}
+.sth .tt small{display:block;font-weight:400;color:var(--ink-2);font-size:12px}
+.sth .chev{transition:transform .2s;color:var(--ink-2)}
+.st.open .chev{transform:rotate(90deg)}
+.stb{display:none;padding:2px 14px 16px;border-top:1px solid var(--line)}
+.st.open .stb{display:block}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 14px;margin-top:12px}
+.kv dt{font-size:12px;color:var(--ink-2);font-weight:600;padding-top:1px}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.kv ol{margin:0;padding-left:20px}
+.kv li{margin-bottom:4px}
+.code{position:relative;margin:12px 0 0}
+.code pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:6px;padding:12px 14px;overflow-x:auto;font:12px/1.55 var(--f-mono)}
+.code button{position:absolute;top:6px;right:6px;background:var(--surface-2);color:var(--ink);border:0;border-radius:4px;padding:3px 9px;font-size:11px}
+.note{margin-top:12px;border-radius:6px;padding:10px 12px;background:var(--blue-soft);font-size:13px}
+.note.warn{background:var(--amber-soft)}
+.note b{display:block;margin-bottom:2px}
+.note ul{margin:4px 0 0;padding-left:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+.two>div{border-radius:6px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere}
+.two .ok{background:var(--green-soft)}
+.two .bad{background:var(--amber-soft)}
+.two b{display:block;font-size:12px;margin-bottom:2px}
+
+/* money */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.card h3{font-size:14px;margin-bottom:10px}
+.chart{display:block;width:100%;min-width:640px;height:auto}
+.chart text{font:11px var(--f-mono);fill:var(--ink-2)}
+.chart .gr{stroke:var(--line);stroke-width:1}
+.chart .ask{stroke:var(--amber);stroke-dasharray:5 4;stroke-width:1.5}
+.chart .bar-r{fill:var(--blue);transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.chart .cum{fill:none;stroke:var(--green);stroke-width:2.5;stroke-dasharray:1200;stroke-dashoffset:1200;transition:stroke-dashoffset 1.2s .3s ease-out}
+.chart .area{fill:var(--green);opacity:.1}
+.chart .dot{fill:var(--green)}
+.go .bar-r{transform:scaleY(1)}
+.go .cum{stroke-dashoffset:0}
+.hb{display:grid;grid-template-columns:150px minmax(0,1fr) 112px;gap:6px 10px;align-items:center;font-size:13px;padding:3px 0}
+.hb .t{height:12px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.hb .t i{display:block;height:100%;width:0;background:var(--blue);transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.hb.gr .t i{background:var(--green)}
+.go .hb .t i{width:var(--w)}
+.hb .v{font:12px var(--f-mono);text-align:right;white-space:nowrap}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:10px}
+.mini div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--ink-2)}
+.mini b{display:block;font:700 14px var(--f-mono);color:var(--ink)}
+
+/* flow */
+.nodes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:6px}
+.nd{position:relative;border:1.5px solid var(--line);border-radius:6px;padding:10px 8px;background:var(--surface);opacity:.45;transition:opacity .3s,border-color .3s,background .3s;min-width:0}
+.nd h4{font-size:13px;margin-bottom:3px}
+.nd p{font-size:11.5px;color:var(--ink-2);line-height:1.35}
+.nd.on{opacity:1}
+.nd.lit{border-color:var(--green);background:var(--green-soft)}
+.nd:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:9px;border-top:1.5px solid var(--line)}
+.nd.on:not(:last-child)::after{border-top-color:var(--blue)}
+.lane-d{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
+.lane-d div{min-width:0}
+.lane-d b{display:block;font-size:12px;color:var(--ink-2);margin-bottom:2px}
+.birth{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;counter-reset:b;margin-top:6px}
+.birth li{list-style:none;border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--surface);font-size:12.5px;position:relative;counter-increment:b;min-width:0}
+.birth li::before{content:counter(b);font:700 12px var(--f-mono);color:var(--on-blue);background:var(--blue);border-radius:99px;display:inline-grid;place-items:center;width:20px;height:20px;margin-bottom:6px}
+.birth b{display:block;font-size:13px;margin-bottom:2px}
+.birth.run li{animation:rise .5s both}
+.birth.run li:nth-child(2){animation-delay:.12s}.birth.run li:nth-child(3){animation-delay:.24s}.birth.run li:nth-child(4){animation-delay:.36s}.birth.run li:nth-child(5){animation-delay:.48s}.birth.run li:nth-child(6){animation-delay:.6s}.birth.run li:nth-child(7){animation-delay:.72s}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+tr.used td{background:var(--green-soft)}
+
+.foot{margin-top:28px;font-size:12.5px;color:var(--ink-2)}
+.foot details{margin-top:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:8px 12px}
+.foot summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.foot ul{margin:8px 0 2px;padding-left:18px}
+
+@media (max-width:860px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .rail{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px}
+  .rail button{flex:none;min-width:150px}
+  .nodes{grid-template-columns:minmax(0,1fr)}
+  .nd:not(:last-child)::after{display:none}
+  .nd{opacity:.45}
+  .kv{grid-template-columns:minmax(0,1fr);gap:2px 0}
+  .kv dd{margin-bottom:8px}
+  .sth{grid-template-columns:auto minmax(0,1fr) auto}
+  .sth .num{display:none}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .tabs{order:3;flex-basis:100%}
+  .bar-in{gap:4px 12px}
+  .reset{margin-left:auto}
+  .hb{grid-template-columns:120px minmax(0,1fr) 96px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .chart .bar-r{transform:scaleY(1)}.chart .cum{stroke-dashoffset:0}.hb .t i{width:var(--w)}
+}
+</style>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <div class="brand">Threshold<small>delivery guide v1.1, 4 Dec 2026</small></div>
+    <nav class="tabs" role="tablist" aria-label="Guide sections">
+      <button class="tab" role="tab" data-view="plan" id="t-plan">Plan</button>
+      <button class="tab" role="tab" data-view="runbook" id="t-runbook">Runbook</button>
+      <button class="tab" role="tab" data-view="money" id="t-money">Money</button>
+      <button class="tab" role="tab" data-view="flow" id="t-flow">Flow</button>
+    </nav>
+    <button class="reset" id="reset" type="button">Clear ticks</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="view" id="v-plan" role="tabpanel" aria-labelledby="t-plan"></section>
+  <section class="view" id="v-runbook" role="tabpanel" aria-labelledby="t-runbook" hidden></section>
+  <section class="view" id="v-money" role="tabpanel" aria-labelledby="t-money" hidden></section>
+  <section class="view" id="v-flow" role="tabpanel" aria-labelledby="t-flow" hidden></section>
+  <div class="foot" id="foot"></div>
+</main>
+
+<script type="application/json" id="data">{"steps":[{"title":"Step 1. Decisions that block everything","who":"AI Risk & Governance (sponsor), Architecture, Information Security, Legal, Business Continuity.","where":"A decision meeting; record each answer in the change record. Nothing to open in Azure yet.","why":"Each of these is baked into the Terraform or the pipelines. Changing one after the first apply means rebuilding something expensive (a region, an address range, a database).","do":"Decide and write down:\n**Region.** The cost model priced Southeast Asia (`southeastasia`, short name `sea`) with East Asia as the disaster-recovery pair. Confirm both against data-residency rules for every selected market.\n**Name and address.** Threshold at `threshold.\u003cbank internal domain>` is a proposal; clear it with brand and DNS owners (section 2).\n**Address space** per environment (proposed 10.40.0.0/16 DEV, 10.41.0.0/16 SIT, 10.42.0.0/16 UAT, 10.43.0.0/16 PROD; disaster-recovery /24 ranges 10.142.0.0/24 for UAT and 10.143.0.0/24 for PROD). Check against the hub and on-premises ranges.\n**Hub connection.** The hub virtual network id, the firewall private IP and the private DNS zone ids (variables `hub_vnet_id`, `hub_firewall_private_ip`, `hub_private_dns_zone_ids`).\n**AI Factory.** Base URL, authentication, the model names each route maps to, and an in-region model for any restricted market (section 6).\n**Evidence retention** in years, from Legal (needed in step 15).\n**RTO and RPO** with Business Continuity. The DR drill's default target is 30 minutes; RPO is not set.\n**Service Bus in non-production.** DEV, SIT and UAT use Service Bus Standard (no private endpoint) to avoid the Premium cost: this is an exception to the bank's network standard and needs an architecture review board record (risk R-07).","done":"A signed decision record covers each item above, and the values are ready to paste into `infra/terraform/envs/\u003cenv>.tfvars`.","fail":"If the AI Factory contract is not ready, carry on with `llm_mode = \"fake\"` in DEV; the application runs end to end on canned drafts. Step 11 cannot finish without it."},{"title":"Step 2. Landing zone, subscriptions and permissions","who":"Platform team to create subscriptions; IAM team for Entra rights.","where":"Azure portal, Management groups and Subscriptions; Entra admin centre.","why":"The pipelines assume one subscription per environment so that a mistake in DEV cannot reach production, and the Terraform creates role assignments, which needs more than Contributor.","do":"1. Create four subscriptions (or one non-production and one production, if policy prefers) under the bank's landing-zone management group, with its policies inherited.\n2. Build the hub connectivity: a hub virtual network with firewall and private DNS zones for each private-link service used (SQL, Blob, Key Vault, Service Bus, AI Search, Container Registry, Container Apps, API Management, Event Grid, Monitor).\n3. For the Terraform pipeline identity (created in step 5), grant at each subscription: **Contributor** and **User Access Administrator** (or Role Based Access Control Administrator, constrained to the roles Terraform assigns). Entra rights: **Application Administrator**, or Graph application permissions `Application.ReadWrite.OwnedBy` and `AppRoleAssignment.ReadWrite.All`. These are proposals: confirm the minimum with IAM against the first `plan`.\n4. If IAM prefers to create the two app registrations (API and web) itself, set `create_entra_apps = false` and give `existing_api_client_id` and `existing_spa_client_id` in the tfvars. The Terraform then only reads them.\n5. Create an Entra group for platform administrators (SQL administrator, Key Vault break-glass). It has no standing human members: access is granted just in time. Note its object id and name for `admin_group_object_id` and `admin_group_name`.","done":"The subscriptions exist; a person with Owner can run `az account show` for each; the hub exists; the admin group exists; the ids are written into the tfvars."},{"title":"Step 3. Register resource providers","who":"A subscription Owner, once per subscription.","where":"Azure Cloud Shell or any machine with the Azure CLI, signed in with `az login`.","why":"A provider that is not registered makes `terraform apply` fail half-way with an unhelpful error. The script also requests the preview feature that allows an Application Gateway with no public address.","code":"deploy/scripts/00-register-providers.sh \u003csubscription-id>\n\n# the private-only gateway feature takes a few minutes; check, then refresh the provider\naz feature show --namespace Microsoft.Network --name EnableApplicationGatewayNetworkIsolation --query properties.state\naz provider register --namespace Microsoft.Network","done":"The script prints `registered` for 18 namespaces and `Registered` shows for the feature. Check any one: `az provider show -n Microsoft.App --query registrationState`.","fail":"If the feature stays `Pending`, raise it with the Azure account team: it is subject to approval in some tenants. Without it set `appgw_private_only = false` and put a public address behind the bank's perimeter controls (a design change: ask Security)."},{"title":"Step 4. Terraform state store","who":"Platform team, once, with Storage Blob Data Contributor on the account.","where":"Azure CLI; then Azure portal, the storage account, Networking.","why":"Terraform cannot create the place it keeps its own state. The state holds resource ids and some outputs, so the account is private, Entra-only, versioned and protected by soft delete.","code":"deploy/scripts/01-bootstrap-tfstate.sh \u003csubscription-id> \u003cstorage-account-name> southeastasia\n\n# the account has no public access: create the container from inside the network\naz storage container create --account-name \u003cstorage-account-name> -n tfstate --auth-mode login","after":{"type":"p","text":"The storage account name must be globally unique (3 to 24 lowercase letters and digits). Put it in `infra/terraform/envs/*.backend.hcl` (`storage_account_name`). The script does not create the private endpoint or its private DNS record: add them in the portal (Storage account, Networking, Private endpoint connections, blob) into the network the agent pool will use (step 5)."},"done":"Resource group `rg-thr-tfstate` holds the account; versioning and 30-day delete retention are on; the `tfstate` container exists; the backend files name the account.","fail":"`AuthorizationFailure` on the container command means the machine is outside the private endpoint's network. Run it from the agent pool, or add a temporary network rule for your address and remove it straight after."},{"title":"Step 5. Azure DevOps: agents, connections, variable groups, approvals","who":"DevOps lead with project administrator rights.","where":"Azure DevOps (dev.azure.com), Project settings and Pipelines.","why":"The registry, SQL, Key Vault and the API are private, so every pipeline that touches them must run on an agent inside the network. Approvals live in Azure DevOps environments, which is where separation of duties is enforced for deployment.","do":"1. **Repository.** Create a project and import the code base (unzip, `git init`, push to `main`). Set branch policy on `main`: pull request required, two reviewers, the `threshold-ci` build as validation, no direct pushes.\n2. **Agent pool `thr-vnet-agents`.** Self-hosted agents (a scale set is simplest) in a subnet with a route to every private endpoint of the environments they deploy. Each needs: Azure CLI, Terraform, Python 3.13, Node, Docker, cosign, trivy, syft, `sqlcmd` (go-sqlcmd) and the ODBC Driver 18 for SQL Server. The CI `Package` stage and every CD and infra pipeline use this pool.\n3. **Service connections** `sc-threshold-dev`, `-sit`, `-uat`, `-prod`: Azure Resource Manager, **workload identity federation**, scoped to one subscription each. No secrets are stored.\n4. **Variable groups** `threshold-build` (ACR_NAME, COSIGN_KEY_URI, AZURE_SERVICE_CONNECTION) and one per environment `threshold-\u003cenv>` (ACR_NAME, COSIGN_PUBLIC_KEY, THRESHOLD_BASE_URL, THRESHOLD_API_AUDIENCE, SQL_FQDN). Fill the environment groups after step 6 outputs exist. Link secrets to Key Vault; nothing secret is typed into a group.\n5. **Environments** `threshold-dev`, `-sit`, `-uat`, `-prod` for releases and `threshold-\u003cenv>-infra` for Terraform applies. On UAT and production add approvals by someone other than the committer, a business-hours check and a change-ticket check. DEV needs none.\n6. **Pipelines** from `pipelines/`: `ci.yml` named `threshold-ci` (the CD pipeline refers to it by that name), `cd.yml`, `infra.yml`, `nightly-security.yml`, `dr-drill.yml`.\n7. **Defender for Storage** (with malware scanning) is enabled by the platform team on the evidence storage account's subscription scope; the Terraform does not manage the plan.","done":"A test pull request runs `threshold-ci` through the Static and Test stages on a hosted agent; `thr-vnet-agents` shows online agents; each service connection verifies.","fail":"The Package stage fails with a registry network error until step 6 has created the registry and the agents can reach its private endpoint: order matters."},{"title":"Step 6. Apply the infrastructure","who":"Platform engineer; a second person approves the plan.","where":"The `infra` pipeline, or the same script from an agent. Portal to look at the result.","why":"One command builds the whole environment, so DEV, SIT, UAT and production differ only by the values in their tfvars file.","do":"1. Edit `infra/terraform/envs/dev.tfvars`: subscription and tenant ids, admin group, hostname, address space, the AI Factory URL, hub values, alert e-mails and the publisher e-mail (the sample values are placeholders ending in `.invalid` or all zeros).\n2. Plan and read it: the script runs the consistency checker, `terraform init`, `validate`, then saves the plan.\n3. A second person reads `dev.plan.txt` and approves.\n4. Apply the saved plan.","code":"deploy/scripts/02-terraform-apply.sh dev          # init, validate, plan; writes stack/dev.tfplan\ndeploy/scripts/02-terraform-apply.sh dev apply    # applies exactly that plan\n\n# a second plan straight after must say there is nothing to change\ncd infra/terraform/stack && terraform plan -var-file=../envs/dev.tfvars -detailed-exitcode   # exit 0","after":[{"type":"p","text":"In the pipeline the apply stage plans again and **refuses to apply if the new plan differs from the approved one**, so what was reviewed is what runs. Expect the first apply to take well over an hour (API Management and the Application Gateway are the slow ones)."},{"type":"note","title":"Confirm these four at the first plan","lines":["The API Management v2 networking arguments (the provider's argument names for Standard v2 differ between versions).","The Durable Task Scheduler resource, which uses the `azapi` provider and a pinned API version.","Transparent data encryption with a customer-managed key (the versionless key id form).","The private-only Application Gateway feature from step 3.","If any of these needs a change, the consistency checker and its tests are the safety net: run them after the edit."],"kind":"info"}],"done":"Resource group `rg-thr-dev-sea` holds the resources in the service table of section 4 (container apps and jobs, SQL, storage, Service Bus, AI Search, API Management, Application Gateway, Key Vault, registry, monitoring, identities); every private endpoint shows `Approved`; the second plan exits 0.","fail":"A failed apply is safe to re-run: Terraform continues from the state. Do not fix a failure by editing resources in the portal; the next plan will fight you (production carries a no-delete lock, and a nightly drift plan exits 2 when something changed outside Terraform)."},{"title":"Step 7. Database bootstrap and identities","who":"A DBA who is a member of the SQL administrator group, with a Platform engineer.","where":"A machine **inside** the network (an agent VM or a jump host): the database has no public endpoint. Use `sqlcmd` and the application package.","why":"The very first migration creates the database roles. The migrator identity has no rights until it is added to a role by `grant-identities.sql`, which needs those roles to exist. So the first migration is run once by an administrator, and every later one is run by the migration job as the migrator. A fresh environment fails here if this order is not followed.","do":"1. Sign in as a member of the SQL administrator group (`az login`).\n2. Run the first migration with an administrator connection string (`Authentication=ActiveDirectoryDefault`) from a checkout of the code base. It creates every table, the ledger audit table, history tables, the AI ID sequence and the three roles, then loads reference data.\n3. Run `grant-identities.sql` (edit `@env` first): it creates a database user for each workload identity from Entra and puts it in the right role.\n4. Run `verify-roles.sql`: it must return no rows and exit cleanly.","code":"# 1-2. first migration, once per environment, as a SQL administrator\nexport THRESHOLD_DATABASE_URL='mssql+pyodbc://@\u003csql-fqdn>/threshold?driver=ODBC+Driver+18+for+SQL+Server&Authentication=ActiveDirectoryDefault&Encrypt=yes'\ncd backend && pip install . && python -m threshold.cli migrate --seed\n\n# 3. identities (set @env at the top of the file first)\nsqlcmd -S \u003csql-fqdn> -d threshold --authentication-method ActiveDirectoryDefault -b -i deploy/sql/grant-identities.sql\n\n# 4. proof; -b makes a problem fail the command\nsqlcmd -S \u003csql-fqdn> -d threshold --authentication-method ActiveDirectoryDefault -b -i deploy/sql/verify-roles.sql","after":[{"type":"p","text":"The roles: `threshold_app` (api and worker: read and write, but cannot change or delete audit rows), `threshold_reader` (the MCP server: read only, and cannot see idempotency keys, the outbox, deliveries, audit or agent runs) and `threshold_migrator` (schema changes, migration job only). Nobody but `dbo` may hold `db_owner`. Four identities are mapped; `docworker` and `data` are reserved and hold no database role."},{"type":"note","title":"Not yet executed anywhere","lines":["Migration 0002 (the SQL Server branch), `grant-identities.sql` and `verify-roles.sql` were **never run on SQL Server**. The migration tests render the statements; they do not execute them. The DBA should review all three in DEV before this step is trusted, and the first run is expected to find a defect or two."],"kind":"warn"}],"done":"`verify-roles.sql` returns no rows and the command exits 0; `grant-identities.sql` shows each identity in exactly one role and nobody in `db_owner`; `python -m threshold.cli verify-audit` (or `GET /v1/admin/audit/verify`) reports the audit chain intact once there is something in it.","fail":"Error 50001 from `verify-roles.sql` lists the problem rows above it (an extra `db_owner` member, the audit table not append-only, a register table without history, or the missing sequence). `CREATE USER ... FROM EXTERNAL PROVIDER` needs the SQL server's identity to read Entra: grant it the Directory Readers role through IAM if it fails."},{"title":"Step 8. Build and first release","who":"DevOps engineer; a developer on call.","where":"Azure DevOps Pipelines: run `threshold-ci` on `main`, then `threshold-cd`.","why":"Build once, deploy many: the same signed image goes to every environment and only settings change. The release is blue and green, so a bad build never takes traffic.","do":"1. CI runs the Static stage (Terraform checks, ruff, mypy ratchet, bandit, pip-audit, type check, npm audit, secret scan), the Test stage (backend with a 90% coverage floor, front-end unit tests, browser tests, deploy-script, pipeline and security-harness tests, golden-set gate) and the Package stage (build both images in the registry, scan with trivy, write the software bill of materials with syft, sign with cosign).\n2. CD verifies the signature, then runs `03-release.sh`: update and start the migration job and wait for it, create the new API revision at 0% traffic, run `smoke.sh` against that revision, shift traffic only if it passes, keep the previous revision, then update worker, MCP server and web.\n3. Afterwards CD runs `verify-roles.sql` with `-b`.","code":"# what the pipeline runs, for reference\ndeploy/scripts/03-release.sh dev \u003cimage-tag>\ndeploy/scripts/smoke.sh https://\u003cbase-url>      # add SMOKE_TOKEN for the authenticated checks\n\n# if anything is wrong, one command returns traffic to the previous revision\ndeploy/scripts/rollback.sh dev \u003cprevious-revision-name>","done":"The CD run is green for DEV; `smoke.sh` prints `SMOKE PASSED`; the web app loads at the DEV address and shows the sign-in page.","fail":"The migration job failing leaves traffic untouched and prints the job log. Migrations are forward-only and backward-compatible for one release (expand, then contract), so rollback is an image change, not a database change. For data loss use point-in-time restore."},{"title":"Step 9. Entra roles, market scope and the test principal","who":"IAM administrator.","where":"Entra admin centre, Enterprise applications, Threshold API (dev), Users and groups.","why":"The API trusts only app roles in the token. Sign-in is blocked for anyone without an assignment (`app_role_assignment_required`), so even an ordinary owner needs one.","do":"1. Create groups per role (for example `sg-threshold-dev-reviewers`) and assign each group its app role: Owner, Reviewer, Forum, ProcessOwner, PatternSteward, RuleAuthor, RuleApprover, ProcessAdmin, InventoryAdmin, Auditor, Admin and the six `Team.*` roles. Appendix D lists them. Assign **Owner** to a group that contains every employee who may register a use case. The worker and MCP identities receive `Service` from the Terraform.\n2. **Market scope.** A reviewer's markets arrive as a `markets` claim. Entra cannot produce an arbitrary claim from a role, so the bank must configure a claims-mapping policy or a directory extension attribute that emits it (the Terraform only adds the `groups` optional claim). The value `*` means every market (give it to global reviewers); a reviewer **without** the claim sees no cases, so a missing mapping shows up at once as an empty queue instead of as over-wide access (risk R-11). Verify with a real token before enabling reviewers in UAT.\n3. **Test principal** (non-production only): create a service principal with a federated credential for the pipeline, give it the Owner app role in the DEV, SIT and UAT app registrations only, and set `THRESHOLD_API_AUDIENCE` in the variable group. `mint-test-token.sh` refuses `prod`.\n4. Sign in as a normal user and open `/v1/me` (browser developer tools, Network) to read the roles the API sees.","code":"THRESHOLD_API_AUDIENCE=api://threshold-dev deploy/scripts/mint-test-token.sh dev   # prints a bearer token for the test principal\ncurl -s -H \"Authorization: Bearer $TOKEN\" https://\u003cbase-url>/v1/me","done":"A person in the Reviewer group sees the review queue and nothing else; a person in no group is refused at sign-in; the token from the script returns 200 on `/v1/me`; a reviewer limited to Singapore does not see a Hong Kong case.","fail":"If the test token is refused, the assumption that the API accepts an application-only token holding the Owner role is wrong for your tenant (dependency D-06): create a dedicated test user with a federated credential instead and change `mint-test-token.sh`."},{"title":"Step 10. Seed, M7 and Control Tower imports","who":"Process admin (M7), Inventory admin (Control Tower), Pattern steward.","where":"The Threshold web app, Admin screens; or the API operations in Appendix A.","why":"The catalogue of processes and the existing inventory are what make registration quick: the owner searches for the process instead of typing it, and existing systems keep their identity.","do":"1. `migrate --seed` already loaded the reference data (15 questions, eight regions, 45 regulatory references), the 11 starter patterns, seven teams (ICS notify-only) and rule pack 1.0.0. Check them on the Rules, Patterns and Teams screens.\n2. **M7.** Sign in as Process admin, open Admin, Process catalogue. Upload the M7 workbook. The preview shows the sheet and header row found, the column mapping, counts of new, changed and rejected rows and the reasons. Correct the mapping if a column was missed, then commit. The same file committed twice changes nothing, and a process that disappears from a later file becomes inactive but is never deleted. **The M7 workbook was not supplied to the build:** the importer handles both an adjacency layout and level columns and was tested on small samples only, so the first real file is the real test.\n3. **Control Tower.** Sign in as Inventory admin, open Admin, Inventory. Upload the export (the 141-column report), preview, commit. Records keep their legacy reference, every column is preserved, and the new AI ID sequence starts above the highest imported ID. Records without an owner appear on the unowned list: a reviewer assigns an owner and the owner can then act.\n4. Check search: type a process name in a registration and see Azure AI Search results (the index is rebuilt after an import).","done":"The preview counts equal the file; a second commit reports nothing changed; searching for a known process returns it; an imported system opens with its legacy reference.","fail":"Rejected rows are listed with a reason (missing id, bad level, duplicate). Fix them in the source and import again: the import is idempotent. The Control Tower mapping covers only part of the 141 columns; unmapped columns are kept as-is on the record."},{"title":"Step 11. Connect the AI Factory and evaluate the models","who":"AI R&G, the AI Factory team, a developer.","where":"Terraform tfvars (`llm_mode`, `ai_factory_base_url`), API Management in the portal, the Threshold agent run log.","why":"All model calls go through the bank's AI Factory behind API Management, which applies the token limits and keeps the keys. This is the one external contract the application depends on, and it has not been confirmed.","do":"1. Agree the contract: the routes the application calls (`/ai/{model}/messages`), the request and response shape (the build assumes the Anthropic Messages shape in and out), authentication (subscription key held in Key Vault; managed identity token) and the model names behind each of the roster in section 6.\n2. SIT, UAT and production are already set to `llm_mode = \"factory\"`; give each the AI Factory base URL. DEV stays on canned drafts unless engineers need real ones. UAT and production refuse to start with the fake model.\n3. Check API Management policy: JWT validation, 600 calls a minute per caller and 120,000 tokens a minute per case (`X-Case-Id`).\n4. **Evaluate.** Run extraction on ten to twenty real design documents (synthetic or approved) and compare each suggestion with the owner's confirmed answer: record accuracy per question. Run the red-team pack against the real models. Record both in the change record.\n5. Set the restricted-market route (China) to the in-region model, with no fallback to an out-of-region one.","code":"python tests/security/redteam/run_redteam.py --base https://\u003cbase-url> --token \"$TOKEN\" --out redteam-report.json","done":"Every agent in the roster returns a valid result through the gateway; a case for a restricted market shows the in-region model in its run log; the red-team report shows all six invariants held on the real models; extraction accuracy is recorded and accepted by AI R&G.","fail":"If a model name is not available, the routing table's fallback is used and shown in the run log; update `agents/models.py` and the cost workbook together. A critic that is not a different model family from the drafting agent weakens the check: keep them apart."},{"title":"Step 12. Verify DEV, including telemetry and an alert test","who":"Tester with Platform.","where":"Azure portal: Application Insights (Logs), Monitor (Alerts), the container apps (Log stream).","why":"The three alerts read the Application Insights `requests` table. They only fire if the application sends telemetry under the name the queries expect. This was added late in the build and has never run against Azure, so this step is its first proof.","do":"1. Run the smoke script with a token and the browser suite or business scripts BT-01 to BT-05.\n2. In Application Insights, Logs, run the query below. It must return rows. If it returns none, the connection string is not set on the container apps or the telemetry package did not start.\n3. Cause a controlled failure: set the API's database setting on a new revision to a wrong server name, so `/readyz` answers 503. Confirm the readiness alert fires and the action group delivers e-mail. Restore the revision.\n4. Confirm the audit chain verifies (`GET /v1/admin/audit/verify`) and that a document upload ends in the evidence container.","code":"requests\n| where timestamp > ago(30m) and cloud_RoleName endswith \"threshold-api\"\n| summarize calls = count(), failed = countif(success == false), p95_ms = percentile(duration, 95) by name\n| order by calls desc","done":"The query returns the API's routes; the test alert e-mail arrives; business scripts BT-01 to BT-05 pass; the audit chain is intact; the evidence blob exists and cannot be overwritten while retained.","fail":"No rows: check `APPLICATIONINSIGHTS_CONNECTION_STRING` on the container app. Rows with a different role name: the alert queries match the **end** of the name (`threshold-api`), so check how the platform prefixes it. Two more alerts read the worker's `outbox.stats` line (outbox lag, dead letters); to test them, stop the worker for three minutes and check that the lag alert fires."},{"title":"Step 13. Promote to SIT and UAT; pen test and DR drill","who":"Platform, DevOps, Tester, the independent penetration tester, Business Continuity.","where":"The `infra` and `cd` pipelines; the `nightly-security` and `dr-drill` pipelines.","why":"SIT proves the application on the real services; UAT proves it with the business and under load; both produce the evidence gate G3 and G4 need.","do":"1. Repeat steps 6 to 12 for SIT, then UAT (each needs its own tfvars, variable group and approvals). SIT and UAT use the real models; UAT also uses Premium Service Bus, zone-redundant storage and the DR pair.\n2. Each CD run on SIT and UAT also runs k6 smoke and load, and the ZAP baseline with its gate. UAT adds the AI red-team pack. Set the `runLoad10x` parameter once before go-live.\n3. The business runs scripts BT-01 to BT-24 (section 10.5).\n4. Run the DR drill: planned first, then forced, then `pitr` (a point-in-time restore into a scratch database). Record the measured times and any loss against the agreed targets. The `sqlserver` CI job should already have run migration 0002 on a SQL Server container; if it has not, run it before this step. See `docs/runbooks/disaster-recovery.md`.\n5. Book the independent penetration test (section 11.3). All High and Critical findings must be fixed and retested before go-live.\n6. Switch on the nightly security pipeline.","code":"# DR drill (UAT only; the pipeline `dr-drill` also runs quarterly)\ndeploy/scripts/dr-drill.sh uat planned https://\u003cuat-base-url>\ndeploy/scripts/dr-drill.sh uat forced  https://\u003cuat-base-url>\ndeploy/scripts/dr-drill.sh uat pitr    https://\u003cuat-base-url>","done":"Smoke, load and baseline scan pass in SIT and UAT; the 10x run meets the thresholds in section 10.7; the DR drill result is inside the agreed targets; no open High or Critical finding; BT scripts pass or carry dated exceptions signed by the business.","fail":"The k6 scripts and ZAP plans have never been run: expect to adjust thresholds and the authentication set-up the first time. Treat the first SIT result as the baseline, not as a pass or fail."},{"title":"Step 14. Production readiness and go-live","who":"Release manager, all workstream leads, the business sponsor.","where":"Change management; the `infra` and `cd` pipelines for `prod`; DNS and certificate services.","why":"Production is the same code and the same Terraform with stricter values and a person approving each stage.","do":"1. Fill `prod.tfvars` (zone-redundant SQL, GZRS storage, Premium Service Bus, Standard v2 API Management, two search replicas, 2 to 10 API replicas, 90-day log retention) and apply with approval.\n2. Issue the TLS certificate for the hostname into Key Vault (`tls_certificate_secret_id`) and create the internal DNS record to the Application Gateway's private address.\n3. Onboard Microsoft Sentinel and confirm the log connectors; confirm Defender for Cloud; route alerts to on-call with a tested escalation.\n4. Import the production M7 and Control Tower files (step 10); assign roles to real groups (step 9) and verify the market claim.\n5. Run the go-live checklist: all UAT exit criteria met; rollback rehearsed; hypercare roster; communications sent; support model agreed.\n6. Go-live is gate G4 (26 November 2027) with the business pilot from 2 November; broad release in the week of 6 December 2027; hypercare to 31 January 2028.\n7. The first real case is watched end to end by the team.","done":"Smoke passes on production; a real owner registers a real use case and a real process owner accepts it; alerts are quiet; no support call needs a developer to look at a database.","fail":"Anything unexpected in the first hour: use `rollback.sh prod \u003crevision>`. The database is not rolled back; expand-then-contract migrations make the previous image run on the new schema."},{"title":"Step 15. Lock the evidence policy","who":"Platform engineer with Legal's written confirmation. Second person witnesses.","where":"An agent inside the network, signed in as someone with rights on the evidence storage account; Azure portal, Storage account, Data protection to check.","why":"Evidence (uploaded documents and the decision record) must not be changeable or deletable for the retention period. The Terraform creates a version-level immutability policy on the evidence storage account in the **Unlocked** state, which still protects blobs but can be shortened or removed by an administrator. Locking it is the control the auditors rely on.","do":"1. Confirm with Legal that the retention period in the Terraform (`evidence_retention_days`, default 2,555 days, about seven years) is the one they want. After the lock it can only be **extended**.\n2. Confirm UAT sign-off, and that production holds no test data: a locked account cannot be deleted while it holds protected blobs.\n3. **Rehearse the call first** on a throwaway storage account in DEV with a one-day retention (same REST body); the account can be removed a day after its blobs expire. **Do not lock UAT**: it would stop the environment ever being torn down.\n4. Run the script on production. It reads the current state and period, shows them, asks you to type `prod`, refuses any other environment and refuses a policy that is not `Unlocked`, then sends one PATCH that sets the state to `Locked` with the same period.\n5. Record the lock in the change record.","code":"deploy/scripts/lock-evidence-policy.sh prod\n\n# check (state must read Locked)\naz rest --method get --url \"https://management.azure.com$(az storage account show -n \u003cevidence-account> -g rg-thr-prod-sea --query id -o tsv)?api-version=2023-05-01\" --query properties.immutableStorageWithVersioning.immutabilityPolicy","done":"The check shows `state: Locked` and the agreed period; an attempt to overwrite or delete a blob fails; Legal has the change record.","fail":"**There is no undo.** If the retention period is wrong, do not lock: change it in Terraform first. A wrongly locked account can only be left in place and a new one created. The script itself is covered by a stand-in test of its logic only; the REST body is **unverified against Azure**, which is the reason for the rehearsal."}],"phases":[{"t":"P0 Mobilise and design (to G0, 26 Feb 2027)","dev":"Stand up the repository, branch policy and pipelines (`pipelines/`); take the delivered code base to a clean build on the bank's agents; replace the stand-in AI Factory adapter with the real contract.","qa":"Agree the test strategy and the golden set (400 past reviews, labelled); define the release gate (85%); set test-data rules (synthetic only).","ops":"Runbook steps 1 to 6 for DEV: providers, Terraform state, network, identity and security modules; Entra app registration and the 18 app roles; service connections and the in-network agent pool.","ev":"Signed architecture decision records; model bake-off report; approved Terraform plan for DEV; threat model v1; DNS and name cleared."},{"t":"P1 Foundations (to G1, 30 Apr 2027)","dev":"Case lifecycle, rule engine with the seven domains, audit ledger, outbox, owner and reviewer screens; migrations run by the migration job; OpenAPI published. (Largely present in the code base: the work is hardening it on Azure.)","qa":"Unit and API suites in CI with the 90% coverage floor; the prototype-parity oracle for the rule engine; first browser journeys.","ops":"DEV complete: data, messaging, search, platform and gateway modules applied; blue and green release through `03-release.sh`; observability and alerts on (runbook steps 7 to 12).","ev":"Demo recording; CI run with coverage; parity report; DEV smoke result."},{"t":"P2 Core intelligence (to G2, 30 Jul 2027)","dev":"Patterns and lanes; the recommender with the envelope check; the ten agents and the critic; document pre-fill with page and quote; M7 import and search; team opt-in push and pull.","qa":"Evaluation against the golden set on every change; red-team corpus in CI (fake model) and nightly in UAT (real models); route-security and contract tests; accessibility checks.","ops":"SIT built in May; real model routing through API Management; Key Vault secrets; first k6 smoke and load at 1x in SIT; ZAP baseline on every SIT release.","ev":"Golden-set score at or above 80%; red-team report; k6 and ZAP reports; SIT release log."},{"t":"P3 Connect the domains (to G3, 30 Sep 2027)","dev":"Seven domain integrations (Privacy, Compliance, Model Risk, Third-Party Risk, Sovereignty, Responsible AI; ICS notify-only), Azure DevOps and Teams hooks, webhook signing, per-team deliveries, reviewer workbench; inventory import.","qa":"Shadow run: the platform rates real cases beside the live process and every disagreement is classified; UAT test cycles; integration tests with each team's sandbox; data-migration rehearsal.","ops":"UAT built in August with production-like SKUs; pen-test and DR-drill environment ready; private endpoints and DNS verified; the failover-group listener resolves privately in both regions.","ev":"Shadow-run agreement report with classified disagreements; migration rehearsal reconciliation; integration sign-offs."},{"t":"P4 Harden and go live (to G4, 26 Nov 2027; go-live week of 6 Dec)","dev":"Fix findings; performance tuning; the first run of the `sqlserver` job and the DR drills; confirming the claims mapping for market scope (R-11); runbooks; production cut-over scripts; feature flags for the staged business roll-out.","qa":"Penetration test and AI red team in UAT; k6 at 10x and a four-hour soak; DR drill, planned and forced; full regression; UAT sign-off by business owners.","ops":"Production applied in October for the pilot; evidence policy locked only after UAT sign-off; Defender, Sentinel and alert rules live; change window and rollback rehearsed (runbook steps 13 to 15).","ev":"Pen-test report and retest letter; DR drill report; k6 report at 10x; UAT sign-off; go-live checklist; rollback rehearsal."},{"t":"P5 Scale and learn (to G5, 30 Jun 2028)","dev":"Recommender continuous learning and pattern mining (a new pattern is proposed from a cluster, named by the steward assistant, approved by the Forum); agentic AI pack; scorecard v2.","qa":"Drift and fairness checks on the recommender; regression of the golden set on each model or prompt change; yearly penetration test planned.","ops":"Run team in place; monthly cost review against the workbook; reserved capacity and savings plans reviewed once real bills exist.","ev":"Model cards and evaluation history; first quarterly DR drill; cost-versus-plan report."}],"models":{"tasks":[{"agent":"intake","title":"Intake assistant","model":"claude-haiku-5-5","fallback":"gpt-5-6-luna","why":"Fast, cheapest; clarifying questions only","i":20000,"o":2000,"cost":0.003,"guard":"Never answers for the owner","autonomy":"Assist / Recommend","temp":0.2,"critic":false},{"agent":"explain","title":"Explainability","model":"claude-haiku-5-5","fallback":null,"why":"Reads the rule trace; temperature 0","i":15000,"o":2000,"cost":0.0025,"guard":"Cannot change the rating","autonomy":"Assist / Recommend","temp":0,"critic":false},{"agent":"triage","title":"Monitoring and recertification triage","model":"claude-haiku-5-5","fallback":null,"why":"High volume, simple classification","i":10000,"o":1000,"cost":0.0015,"guard":"Opens tasks only","autonomy":"Act with Oversight","temp":0,"critic":false},{"agent":"reason","title":"Recommender reason text","model":"claude-haiku-5-5","fallback":null,"why":"One-line reason for the ranked pattern","i":5000,"o":500,"cost":0.0008,"guard":"Ranking stays deterministic","autonomy":"Assist / Recommend","temp":0,"critic":false},{"agent":"extract","title":"Document extraction","model":"claude-sonnet-5-5","fallback":"gpt-5-6-terra","why":"Long, multimodal decks and PDFs with page citations","i":60000,"o":5000,"cost":0.17,"guard":"PII redaction first; owner confirms each fact","autonomy":"Act with Approval","temp":0,"critic":true},{"agent":"mitigate","title":"Mitigation planner","model":"claude-sonnet-5-5","fallback":"gpt-5-6-terra","why":"Structured plan per risk driver; lower output price than Terra","i":15000,"o":2000,"cost":0.05,"guard":"Each action maps to a driver","autonomy":"Assist / Recommend","temp":0,"critic":true},{"agent":"regulate","title":"Regulatory mapping","model":"claude-opus-5-5","fallback":"gpt-5-6-sol","why":"Deep reasoning over long regulation; cheaper than Sol","i":20000,"o":3000,"cost":0.14,"guard":"Rule changes need AI R&G approval","autonomy":"Assist / Recommend","temp":0,"critic":true},{"agent":"pack","title":"Review-pack drafter (AI Risk Forum)","model":"claude-opus-5-5","fallback":"gpt-5-6-sol","why":"Novel cases; writing quality matters","i":10000,"o":2000,"cost":0.08,"guard":"Two context slides; decision asked","autonomy":"Assist / Recommend","temp":0.2,"critic":true},{"agent":"critic","title":"Critic: checks every draft","model":"gpt-5-6-terra","fallback":null,"why":"Different model family from the drafters","i":30000,"o":2000,"cost":0.084,"guard":"Blocks outputs that fail","autonomy":"Act with Oversight","temp":0,"critic":false},{"agent":"steward","title":"Pattern steward assistant","model":"claude-sonnet-5-5","fallback":"gpt-5-6-terra","why":"Names and describes a proposed pattern from its cluster; rare, human-approved","i":8000,"o":1500,"cost":0.031,"guard":"Proposal only; the Forum decides","autonomy":"Assist / Recommend","temp":0.2,"critic":true}]}}</script>
+<script>
+(() => {
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const KEY = "threshold-guide-v1";
+
+/* ---- state: ticks and selections live in this browser only; the page works without storage ---- */
+const mem = (() => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } })();
+mem.done = mem.done || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* storage blocked: ticks last until the page closes */ } };
+const S = { phase: mem.phase || "P0", env: mem.env || "dev", role: mem.role || "all", view: "plan", open: new Set(), animated: false };
+const persist = () => { mem.phase = S.phase; mem.env = S.env; mem.role = S.role; save(); };
+
+/* ---- helpers ---- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+const usd = (n, d) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: d ?? (Number.isInteger(n) ? 0 : 2), maximumFractionDigits: d ?? (Number.isInteger(n) ? 0 : 2) });
+const k = (n) => "$" + (n / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "k";
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const splitItems = (s) => { // split on ; outside brackets
+  const out = []; let d = 0, cur = "";
+  for (const ch of s) { if (ch === "(") d++; if (ch === ")") d--; if (ch === ";" && d === 0) { out.push(cur); cur = ""; } else cur += ch; }
+  out.push(cur);
+  return out.map((x) => cap(x.trim().replace(/\.$/, ""))).filter(Boolean);
+};
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const chk = (key, html) => `<label class="chk"><input type="checkbox" data-k="${esc(key)}"${mem.done[key] ? " checked" : ""}><span class="box"></span><span class="txt">${html}</span></label>`;
+
+/* ---- plan facts: workbook sheets Phasing and Roadmap, and section 14 of the delivery guide ---- */
+const PHASES = [
+  { id: "P0", name: "Mobilise and design", win: "18 Jan to 26 Feb 2027", from: [2027, 1, 18], to: [2027, 2, 26], spend: 65037.5, rel: "Approval (Dec 2026)", del: "Architecture, models chosen, rule pack v0, prototype", gate: "G0", steps: [1, 2, 3, 4, 5, 6], env: "DEV" },
+  { id: "P1", name: "Foundations", win: "Mar to Apr 2027", from: [2027, 3, 1], to: [2027, 4, 30], spend: 179889.88, rel: "G0 (26 Feb)", del: "Register to rating, end to end in DEV", gate: "G1", steps: [7, 8, 9, 10, 11, 12], env: "DEV" },
+  { id: "P2", name: "Core intelligence", win: "May to Jul 2027", from: [2027, 5, 1], to: [2027, 7, 30], spend: 425819.62, rel: "G0 (26 Feb)", del: "Reuse, patterns and lanes, agents, document pre-fill", gate: "G2", steps: [13], env: "SIT" },
+  { id: "P3", name: "Connect the domains", win: "Aug to Sep 2027", from: [2027, 8, 1], to: [2027, 9, 30], spend: 271034.5, rel: "G2 (30 Jul)", del: "Seven domains, Azure DevOps and Teams, shadow run", gate: "G3", steps: [13], env: "UAT" },
+  { id: "P4", name: "Harden and go live", win: "Oct to Dec 2027", from: [2027, 10, 1], to: [2027, 12, 31], spend: 290886.75, rel: "G3 (30 Sep)", del: "All businesses live; inventory migrated", gate: "G4", steps: [13, 14, 15], env: "PROD" },
+  { id: "P5", name: "Scale and learn", win: "Jan to Jun 2028", from: [2028, 1, 1], to: [2028, 6, 30], spend: 130350, rel: "G4 (26 Nov)", del: "Recommender learns; agentic AI pack; scorecard v2", gate: "G5", steps: [], env: "PROD" },
+];
+const GATES = [
+  { id: "Approval", name: "Approval", date: [2026, 12, 15], label: "Dec 2026 (15 Dec planning date)", rel: "P0", amt: 65037.5, com: 65037.5, cond: "Programme approved; team mobilised 18 Jan 2027" },
+  { id: "G0", name: "Design and models", date: [2027, 2, 26], label: "26 Feb 2027", rel: "P1 and P2", amt: 605709.5, com: 670747, cond: "Architecture review board and ICS design review passed; model bake-off done; AI Factory contract confirmed; rule pack v0 agreed" },
+  { id: "G1", name: "Demo", date: [2027, 4, 30], label: "30 Apr 2027", rel: "none", amt: 0, com: 670747, cond: "Register to rating shown end to end in DEV to the AI Risk Forum" },
+  { id: "G2", name: "Core in SIT", date: [2027, 7, 30], label: "30 Jul 2027", rel: "P3", amt: 271034.5, com: 941781.5, cond: "Core journey in SIT; evaluation pass of at least 80%" },
+  { id: "G3", name: "Shadow run", date: [2027, 9, 30], label: "30 Sep 2027", rel: "P4", amt: 290886.75, com: 1232668.25, cond: "At least 85% agreement with reviewer decisions; migration rehearsal" },
+  { id: "G4", name: "Go-live readiness", date: [2027, 11, 26], label: "26 Nov 2027", rel: "P5", amt: 130350, com: 1363018.25, cond: "Pen test and AI red team closed (no High or Critical); DR drill met its targets; 10x load test passed; operational acceptance; inventory migrated" },
+  { id: "G5", name: "Close", date: [2028, 6, 30], label: "30 Jun 2028", rel: "none", amt: 0, com: 1363018.25, cond: "Build team rolls off; run team continues; value tracking starts" },
+];
+const ROLES = [["all", "Everyone"], ["dev", "Developer"], ["qa", "Tester"], ["ops", "Platform and DevOps"], ["gov", "AI R&G and sponsors"]];
+const COLS = [["dev", "Developers"], ["qa", "Testers and QA"], ["ops", "Platform and operations"], ["ev", "Evidence for the gate"]];
+/* who a runbook step concerns, read from its "Who" line */
+const STEP_ROLES = { 1: ["gov"], 2: ["ops"], 3: ["ops"], 4: ["ops"], 5: ["ops"], 6: ["ops"], 7: ["ops"], 8: ["ops", "dev"], 9: ["ops", "qa"], 10: ["gov", "dev"], 11: ["gov", "dev"], 12: ["qa", "ops"], 13: ["dev", "qa", "ops", "gov"], 14: ["dev", "qa", "ops", "gov"], 15: ["ops", "gov"] };
+const STEP_ENVS = { 1: "once", 4: "once", 5: "each", 10: ["dev", "uat", "prod"], 11: ["dev", "uat"], 12: ["dev"], 13: ["sit", "uat"], 14: ["prod"], 15: ["prod"] };
+const ENVS = [["dev", "DEV"], ["sit", "SIT"], ["uat", "UAT"], ["prod", "PROD"]];
+const stepEnv = (n) => STEP_ENVS[n] || "each";
+const applies = (n, env) => { const e = stepEnv(n); return e === "once" || e === "each" || e.includes(env); };
+const doneKey = (n, env) => (stepEnv(n) === "once" ? "rb:all:" : "rb:" + env + ":") + n;
+const STEPS = DATA.steps.map((s) => { const n = parseInt(s.title.match(/Step (\d+)/)[1], 10); return { ...s, n, name: s.title.replace(/^Step \d+\.\s*/, "") }; });
+
+const utc = (a) => Date.UTC(a[0], a[1] - 1, a[2]);
+const today = (() => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); })();
+const GOLIVE = Date.UTC(2027, 11, 6);
+
+/* ---------------------------------------------------------------- plan */
+function runway() {
+  const W = 900, PL = 78, IW = W - PL - 40, D0 = Date.UTC(2026, 11, 1), D1 = Date.UTC(2028, 6, 1);
+  const x = (t) => PL + ((t - D0) / (D1 - D0)) * IW;
+  const xa = (a) => x(utc(a));
+  const sel = PHASES.find((p) => p.id === S.phase);
+  let s = `<svg class="runway" viewBox="0 0 ${W} 262" role="img" aria-label="Programme runway from December 2026 to June 2028 with phases, gates, go-live and environments">`;
+  // months
+  for (let i = 0; i <= 19; i++) {
+    const m = (11 + i) % 12, y = 2026 + Math.floor((11 + i) / 12), tx = Date.UTC(y, m, 1);
+    s += `<line class="ax" x1="${x(tx)}" x2="${x(tx)}" y1="26" y2="246"/>`;
+    if (i < 19) s += `<text x="${x(tx) + 3}" y="20">${MON[m]}${m === 0 || i === 0 ? " " + String(y).slice(2) : ""}</text>`;
+  }
+  s += `<text class="rowl" x="0" y="62">Phases</text><text class="rowl" x="0" y="112">Gates</text><text class="rowl" x="0" y="154">Roll-out</text><text class="rowl" x="0" y="194">Environments</text>`;
+  // phases
+  PHASES.forEach((p) => {
+    const a = xa(p.from), b = xa(p.to), on = p.id === S.phase;
+    s += `<g class="pg${on ? " sel" : ""}" data-phase="${p.id}" tabindex="0" role="button" aria-label="${esc(p.id + " " + p.name)}" aria-pressed="${on}"><rect class="pb" x="${a}" y="44" width="${b - a}" height="28" rx="3"/><text x="${a + 6}" y="62">${p.id}</text></g>`;
+  });
+  // gates
+  GATES.forEach((g) => {
+    const cx = xa(g.date), on = sel && g.id === sel.gate;
+    s += `<path class="gd${on ? " sel" : ""}" d="M${cx} 88 l7 8 l-7 8 l-7 -8 z"/><text x="${cx}" y="120" text-anchor="middle">${g.id === "Approval" ? "Appr." : g.id}</text><text x="${cx}" y="131" text-anchor="middle">${g.date[2]} ${MON[g.date[1] - 1]}</text>`;
+  });
+  // roll-out
+  s += `<rect class="pil" x="${x(Date.UTC(2027, 10, 2))}" y="140" width="${x(GOLIVE) - x(Date.UTC(2027, 10, 2))}" height="22" rx="3"/><text x="${x(Date.UTC(2027, 10, 2)) - 5}" y="155" text-anchor="end">pilot from 2 Nov</text>`;
+  s += `<rect class="hyp" x="${x(GOLIVE)}" y="140" width="${x(Date.UTC(2028, 0, 31)) - x(GOLIVE)}" height="22" rx="3"/><text x="${x(Date.UTC(2028, 0, 31)) + 5}" y="155">hypercare to 31 Jan</text>`;
+  // environments
+  [["DEV", [2027, 1, 18]], ["SIT", [2027, 5, 1]], ["UAT", [2027, 8, 1]], ["PROD", [2027, 10, 1]]].forEach(([n, a], i) => {
+    const y = 172 + i * 17;
+    s += `<rect class="env" x="${xa(a)}" y="${y}" width="${x(D1) - xa(a)}" height="13" rx="2"/><text x="${xa(a) + 5}" y="${y + 10}" style="font-size:10px">${n}${n === "PROD" ? " (pilot)" : ""}</text>`;
+  });
+  // go-live and today
+  s += `<line class="gl" x1="${x(GOLIVE)}" x2="${x(GOLIVE)}" y1="30" y2="246"/><text class="g" x="${x(GOLIVE) - 6}" y="40" text-anchor="end">go-live, week of 6 Dec 2027</text>`;
+  if (today >= D0 && today <= D1) s += `<line class="td" x1="${x(today)}" x2="${x(today)}" y1="30" y2="246"/><text class="a" x="${x(today) + 4}" y="256">today</text>`;
+  return s + "</svg>";
+}
+
+function renderPlan() {
+  const p = PHASES.find((q) => q.id === S.phase), pi = PHASES.indexOf(p), ex = DATA.phases[pi];
+  const gate = GATES.find((g) => g.id === p.gate), nextRel = gate.rel;
+  const days = Math.round((GOLIVE - today) / 864e5);
+  const goTxt = days > 0 ? `${days} days to the go-live week` : days > -60 ? "go-live week is here or just passed" : "go-live has passed";
+  const show = (col) => S.role === "all" || (S.role === "dev" && col === "dev") || (S.role === "qa" && col === "qa") || (S.role === "ops" && col === "ops") || (S.role === "gov" && col === "ev");
+  const colHtml = COLS.filter(([c]) => show(c)).map(([c, label]) => {
+    const items = splitItems(ex[c === "ev" ? "ev" : c]);
+    return `<div class="col${c === "ev" ? " ev" : ""}"><h3>${label}<span class="pill" data-count="ph:${p.id}:${c}:" data-total="${items.length}"></span></h3>${items.map((t, i) => chk(`ph:${p.id}:${c}:${i}`, md(t))).join("")}</div>`;
+  }).join("");
+  const conds = splitItems(gate.cond);
+  const rail = PHASES.map((q) => `<button type="button" data-phase="${q.id}" aria-pressed="${q.id === S.phase}"><span class="id">${q.id}</span><span class="nm">${esc(q.name)}</span><span class="sub">${usd(q.spend)} <span data-count="ph:${q.id}:" data-total="${splitCount(q.id)}" data-bare></span></span></button>`).join("");
+  const stepLinks = p.steps.length ? `<div class="steps-link">Runbook ${p.id === "P2" || p.id === "P3" ? "step 13 for " + p.env : "steps for " + p.env + ":"} ${p.steps.map((n) => `<a href="#runbook" data-step="${n}">${n}</a>`).join("")}</div>` : `<div class="steps-link">No new runbook steps. Same scripts, one more promotion.</div>`;
+  $("#v-plan").innerHTML = `
+    <div class="lede"><h1>Dec 2026 to Jun 2028</h1><span class="meta"><span class="mono">${days > 0 ? days : "0"}</span> ${goTxt.replace(/^\d+ /, "")}. Ask $1.4M; build spend with contingency $1,363,018.25.</span></div>
+    <div class="scroll" id="rw">${runway()}</div>
+    <div class="split">
+      <nav class="rail" aria-label="Phases">${rail}</nav>
+      <article class="panel">
+        <h2>${p.id} ${esc(p.name)}</h2>
+        <div class="facts"><span><b>${p.win}</b></span><span>Spend with contingency <b class="mono">${usd(p.spend)}</b></span><span>Funds released at <b>${p.rel}</b></span><span>Delivers <b>${esc(p.del)}</b></span></div>
+        <div class="tools"><span class="lbl">Show me what</span><div class="seg" role="group" aria-label="Role">${ROLES.map(([r, l]) => `<button type="button" data-role="${r}" aria-pressed="${S.role === r}">${l}</button>`).join("")}</div></div>
+        <div class="gate"><h3>Exit gate ${gate.id} ${esc(gate.name)}<span class="pill g">${gate.label}</span><span class="pill">releases ${nextRel === "none" ? "nothing" : nextRel + " " + usd(gate.amt)}</span></h3>
+          <div style="margin-top:6px">${conds.map((t, i) => chk(`gc:${gate.id}:${i}`, md(t))).join("")}</div></div>
+        <div class="cols">${colHtml}</div>
+        ${stepLinks}
+      </article>
+    </div>`;
+  refreshCounts();
+  $$("#v-plan [data-phase]").forEach((el) => {
+    const go = () => { S.phase = el.dataset.phase; persist(); renderPlan(); };
+    el.addEventListener("click", go);
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+  $$("#v-plan [data-role]").forEach((el) => el.addEventListener("click", () => { S.role = el.dataset.role; persist(); renderPlan(); }));
+  $$("#v-plan [data-step]").forEach((el) => el.addEventListener("click", (e) => { e.preventDefault(); S.open.add(+el.dataset.step); S.env = p.env.toLowerCase(); persist(); go("runbook", +el.dataset.step); }));
+  if (!S.animated && !reduce) { $("#rw").classList.add("anim"); }
+  S.animated = true;
+}
+function splitCount(pid) {
+  const i = PHASES.findIndex((q) => q.id === pid), ex = DATA.phases[i], g = GATES.find((x) => x.id === PHASES[i].gate);
+  return ["dev", "qa", "ops", "ev"].reduce((a, c) => a + splitItems(ex[c]).length, 0) + splitItems(g.cond).length;
+}
+
+/* ---------------------------------------------------------------- runbook */
+function stepHtml(s) {
+  const doBlock = (() => {
+    if (!s.do) return "";
+    const lines = s.do.split("\n").filter(Boolean), ol = lines.filter((l) => /^\d+\.\s/.test(l));
+    if (ol.length === lines.length) return `<ol>${lines.map((l) => `<li>${md(l.replace(/^\d+\.\s/, ""))}</li>`).join("")}</ol>`;
+    return lines.map((l) => `<p>${md(l)}</p>`).join("");
+  })();
+  const after = (s.after ? [].concat(s.after) : []).map((a) => {
+    if (a.type === "p") return `<div class="note">${md(a.text)}</div>`;
+    if (a.type === "note") return `<div class="note${a.kind === "warn" ? " warn" : ""}"><b>${esc(a.title)}</b>${a.lines.length > 1 ? `<ul>${a.lines.map((l) => `<li>${md(l)}</li>`).join("")}</ul>` : md(a.lines[0])}</div>`;
+    if (a.type === "list") return `<div class="note"><ul>${a.items.map((l) => `<li>${md(l)}</li>`).join("")}</ul></div>`;
+    return "";
+  }).join("");
+  return `<dl class="kv"><dt>Who</dt><dd>${md(s.who)}</dd><dt>Where</dt><dd>${md(s.where)}</dd><dt>Why</dt><dd>${md(s.why)}</dd>${s.do ? `<dt>Do</dt><dd>${doBlock}</dd>` : ""}</dl>
+    ${s.code ? `<div class="code"><pre>${esc(s.code)}</pre><button type="button" data-copy>Copy</button></div>` : ""}${after}
+    <div class="two"><div class="ok"><b>Done when</b>${md(s.done)}</div>${s.fail ? `<div class="bad"><b>If it fails</b>${md(s.fail)}</div>` : ""}</div>`;
+}
+function renderRunbook() {
+  const env = S.env;
+  const roleOk = (s) => S.role === "all" || STEP_ROLES[s.n].includes(S.role);
+  const rows = STEPS.map((s) => {
+    const ap = applies(s.n, env), e = stepEnv(s.n), key = doneKey(s.n, env);
+    const scope = e === "once" ? "once" : e === "each" ? (s.n === 5 ? "once, then each" : "each environment") : e.map((x) => x.toUpperCase()).join(", ") + " only";
+    const open = S.open.has(s.n);
+    return `<div class="st${open ? " open" : ""}${ap ? "" : " na"}${roleOk(s) ? "" : " hide"}" data-n="${s.n}" id="step-${s.n}">
+      <div class="sth">${ap ? chk(key, "") : `<span class="pill">n/a</span>`}<span class="num">${String(s.n).padStart(2, "0")}</span>
+        <button class="tt" type="button" aria-expanded="${open}" data-tog>${esc(s.name)}<small>${md(s.who.split(/[.;]/)[0])}</small></button>
+        <span><span class="pill ${ap ? "b" : ""}">${scope}</span> <span class="chev" aria-hidden="true">&#9656;</span></span></div>
+      <div class="stb">${stepHtml(s)}</div></div>`;
+  }).join("");
+  $("#v-runbook").innerHTML = `
+    <div class="lede"><h1>From an empty tenant to go-live</h1><span class="meta">15 steps. Do DEV completely (1 to 12) before SIT, UAT or production; later environments use the same scripts and an approval.</span></div>
+    <div class="tools"><div class="seg" role="group" aria-label="Environment">${ENVS.map(([v, l]) => `<button type="button" data-env="${v}" aria-pressed="${env === v}">${l}</button>`).join("")}</div>
+      <div class="prog" aria-hidden="true"><i id="rbbar"></i></div><span class="pill" id="rbcount"></span>
+      <div class="seg" role="group" aria-label="Role">${ROLES.map(([r, l]) => `<button type="button" data-role="${r}" aria-pressed="${S.role === r}">${l}</button>`).join("")}</div></div>
+    <div class="note warn" style="margin:0 0 12px"><b>None of these steps has been run.</b>There is no Azure subscription in the build environment. Expect the first DEV apply to need one or two provider fixes. Roles shown are read from each step's "Who" line.</div>
+    <div class="rb">${rows}</div>`;
+  $$("#v-runbook [data-env]").forEach((el) => el.addEventListener("click", () => { S.env = el.dataset.env; persist(); renderRunbook(); }));
+  $$("#v-runbook [data-role]").forEach((el) => el.addEventListener("click", () => { S.role = el.dataset.role; persist(); renderRunbook(); }));
+  $$("#v-runbook [data-tog]").forEach((el) => el.addEventListener("click", () => { const st = el.closest(".st"), n = +st.dataset.n; if (S.open.has(n)) S.open.delete(n); else S.open.add(n); st.classList.toggle("open"); el.setAttribute("aria-expanded", S.open.has(n)); }));
+  $$("#v-runbook [data-copy]").forEach((el) => el.addEventListener("click", () => copyText(el.previousElementSibling, el)));
+  refreshRunbook();
+}
+function refreshRunbook() {
+  const env = S.env, ap = STEPS.filter((s) => applies(s.n, env));
+  const done = ap.filter((s) => mem.done[doneKey(s.n, env)]).length;
+  const bar = $("#rbbar"), cnt = $("#rbcount");
+  if (bar) bar.style.width = (ap.length ? (done / ap.length) * 100 : 0) + "%";
+  if (cnt) cnt.textContent = `${done} of ${ap.length} steps in ${env.toUpperCase()}`;
+  const next = ap.find((s) => !mem.done[doneKey(s.n, env)]);
+  $$("#v-runbook .st").forEach((el) => el.classList.toggle("next", !!next && +el.dataset.n === next.n));
+}
+function copyText(pre, btn) {
+  const text = pre.textContent, ok = () => { btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy"), 1400); };
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent = "Selected, press copy"; };
+  try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
+}
+
+/* ---------------------------------------------------------------- money */
+function chartSvg() {
+  const W = 900, H = 300, PL = 56, PR = 16, PT = 22, PB = 70, IW = W - PL - PR, IH = H - PT - PB, MAX = 1500000;
+  const y = (v) => PT + IH - (v / MAX) * IH, n = GATES.length, step = IW / n, cx = (i) => PL + step * i + step / 2, bw = step * 0.42;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Funds released at each gate and cumulative commitment, against the 1.4 million dollar ask">`;
+  [0, 500000, 1000000, 1500000].forEach((v) => { s += `<line class="gr" x1="${PL}" x2="${W - PR}" y1="${y(v)}" y2="${y(v)}"/><text x="${PL - 6}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? "0" : "$" + v / 1e6 + "M"}</text>`; });
+  s += `<line class="ask" x1="${PL}" x2="${W - PR}" y1="${y(1.4e6)}" y2="${y(1.4e6)}"/><text x="${PL + 4}" y="${y(1.4e6) - 5}" style="fill:var(--amber)">ask $1.4M</text>`;
+  // committed (step) line
+  let d = "", a = "";
+  GATES.forEach((g, i) => { const px = cx(i), py = y(g.com); d += (i ? "L" : "M") + px + " " + py + " "; });
+  a = d + `L${cx(n - 1)} ${y(0)} L${cx(0)} ${y(0)} Z`;
+  s += `<path class="area" d="${a}"/>`;
+  GATES.forEach((g, i) => { if (g.amt > 0) { const hh = y(0) - y(g.amt); s += `<rect class="bar-r" style="transition-delay:${i * 0.07}s" x="${cx(i) - bw / 2}" y="${y(g.amt)}" width="${bw}" height="${hh}" rx="2"/>`; } });
+  s += `<path class="cum" d="${d}"/>`;
+  GATES.forEach((g, i) => { s += `<circle class="dot" cx="${cx(i)}" cy="${y(g.com)}" r="3.5"/><text x="${cx(i)}" y="${i >= 4 ? y(g.com) + 18 : y(g.com) - 9}" text-anchor="middle" style="fill:var(--green);font-weight:700">${k(g.com)}</text><text x="${cx(i)}" y="${H - 44}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${g.id}</text><text x="${cx(i)}" y="${H - 30}" text-anchor="middle">${g.date[2]} ${MON[g.date[1] - 1]} ${String(g.date[0]).slice(2)}</text><text x="${cx(i)}" y="${H - 14}" text-anchor="middle" style="fill:var(--blue);font-weight:700">${g.amt ? "+" + k(g.amt) : "no release"}</text>`; });
+  return s + "</svg>";
+}
+function renderMoney() {
+  const cats = [["Consultants", 619750, 50, "Build team working with coding agents"], ["Bank technology staff", 264625, 21, "Architect, delivery lead, platform engineer"], ["Dependency and assurance fund", 270000, 22, "Counsel review of rule packs, independent validation, integration enablement; held separately"], ["Data migration support", 20000, 2, "One-off extract of the existing inventory"], ["Change and training", 20000, 2, "Owners, reviewers, process owners, risk teams"], ["Cloud, build and pilot", 18232.5, 1, "Test environments; production from Oct 2027. Likely to be short"], ["AI Factory usage", 15500, 1, "Model bake-off, evaluations, shadow run"], ["Tools and coding agents", 11000, 1, "Coding-assistant credits, load tests"]];
+  const maxC = 619750, maxP = 425819.62;
+  const gateRows = GATES.map((g) => `<tr><td><b>${g.id}</b> ${g.id === "Approval" ? "" : esc(g.name)}</td><td>${g.label}</td><td>${g.rel}</td><td class="n">${usd(g.amt)}</td><td class="n">${usd(g.com)}</td><td>${md(g.cond)}</td></tr>`).join("");
+  $("#v-money").innerHTML = `
+    <div class="lede"><h1>Money, by phase and gate</h1><span class="meta">Workbook <span class="mono">Threshold_Cost_and_Phasing.xlsx</span>, 34 of 34 checks tie to the investment case.</span></div>
+    <div class="mini" style="margin:0 0 16px"><div>Baseline<b>${usd(1239107.5)}</b></div><div>+10% contingency<b>${usd(1363018.25)}</b></div><div>Ask (2027 $1.25M, 2028 $150k)<b>$1,400,000</b></div><div>Rounding held centrally<b>${usd(36981.75)}</b></div><div>Run cost 2028 / 2029<b>${usd(270497.8)} / ${usd(286371.25)}</b></div></div>
+    <div class="card"><h3>Funds released at each gate (bars, labelled under the gate) and committed to date (line), one scale</h3><div class="scroll" style="border:0" id="mc">${chartSvg()}</div></div>
+    <div class="grid2">
+      <div class="card" id="mp"><h3>Spend by phase, with contingency</h3>${PHASES.map((p) => `<div class="hb"><span>${p.id} ${esc(p.name)}</span><span class="t"><i style="--w:${(p.spend / maxP) * 100}%"></i></span><span class="v">${usd(p.spend)}</span></div>`).join("")}
+        <h3 style="margin-top:16px">Cumulative spend with contingency, 2027</h3>
+        <div class="mini"><div>End Feb<b>${usd(65037.5)}</b></div><div>End Apr<b>$244,927</b></div><div>End Jul<b>$670,747</b></div><div>End Sep<b>$941,782</b></div><div>End Dec<b>$1,232,668</b></div></div></div>
+      <div class="card" id="mk"><h3>Where the build baseline goes</h3>${cats.map(([n, v, sh, w]) => `<div class="hb gr" title="${esc(w)}"><span>${esc(n)}</span><span class="t"><i style="--w:${(v / maxC) * 100}%"></i></span><span class="v">${usd(v)} <span style="color:var(--ink-2)">${sh}%</span></span></div>`).join("")}<p style="font-size:12px;color:var(--ink-2);margin-top:8px">Security assurance is $0: in-house penetration test and AI red team; an external firm would be extra.</p></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h3>Gates</h3><div class="scroll" style="border:0"><table><thead><tr><th>Gate</th><th>Date</th><th>Releases</th><th class="n">Released</th><th class="n">Committed</th><th>What has to be true</th></tr></thead><tbody>${gateRows}</tbody></table></div></div>
+    <div class="grid2">
+      <div class="card"><h3>Scale: 3,000, 9,000 and 20,000 systems live</h3><div class="scroll" style="border:0"><table><thead><tr><th></th><th class="n">3,000</th><th class="n">9,000</th><th class="n">20,000</th></tr></thead><tbody>
+        <tr><td>Case events a year</td><td class="n">1,964</td><td class="n">5,115</td><td class="n">8,864</td></tr>
+        <tr><td>Production Azure a month</td><td class="n">$3,533</td><td class="n">$3,575</td><td class="n">$3,907</td></tr>
+        <tr><td>Run cost a year</td><td class="n">$276.7k</td><td class="n">$283.0k</td><td class="n">$346.1k</td></tr>
+        <tr><td>Per system a month</td><td class="n">$7.69</td><td class="n">$2.62</td><td class="n">$1.44</td></tr></tbody></table></div>
+        <p style="font-size:12px;color:var(--ink-2);margin-top:8px">The platform is a fixed cost; model use is 3% to 6% of run cost. The 20,000 column assumes a 1.25x run team, a judgement to review at 12,000.</p></div>
+      <div class="card"><h3>Cost risks to settle before G0</h3><div class="scroll" style="border:0"><table><tbody>
+        <tr><td>Non-production Azure</td><td>Plan $1,072.50 a month. Bottom-up from the Terraform: $4,504.57 (as built) or $4,044.57 (lean), about 4.2x. 2027 build +$22.3k or +$18.6k; 2028 run +$41.2k or +$35.7k, against a $24.6k buffer. Fund it or scope non-production down.</td></tr>
+        <tr><td>Time-box UAT</td><td>Premium Service Bus and API Management up only in test windows saves about $879 a month.</td></tr>
+        <tr><td>SignalR</td><td>$50 a month is in the approved model, but nothing uses it, so it is no longer provisioned (<code>enable_signalr = false</code>). Keep the $50 as a reserve; switch it on when live push ships.</td></tr>
+        <tr><td>Not priced</td><td>Sentinel ingestion, DR-region data transfer, AI Factory hosting, an external penetration test.</td></tr></tbody></table></div></div>
+    </div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { ["mc", "mp", "mk"].forEach((id) => { const e = document.getElementById(id); if (e) e.classList.add("go"); }); }));
+}
+
+/* ---------------------------------------------------------------- flow */
+const NODES = [["Describe", "The owner answers plain questions; the rating moves live."], ["Match", "Fingerprint against approved patterns; reuse at 0.85 or above. The ranker can only tighten."], ["Lane", "Rules choose the lane. An agent never does."], ["Draft", "Agents draft and a critic from another model family checks. No draft sets a rating."], ["Rate", "Domains rate in parallel; the highest rating wins. ICS is notified, never asked to rate."], ["Decide", "A person decides. The process owner's acceptance is mandatory in every lane."], ["Publish", "The event is written with the change; the outbox relays to each opted-in team."]];
+const LANES = [
+  { id: "express", name: "Express", when: "Fits an approved pattern inside its envelope; rating Low, nothing outstanding", who: "Owner submits; the AI ID is issued at once; process owner accepts. No reviewer, but a sample check is queued.", sla: "Minutes", cost: 0.0008, agents: ["reason"], on: [0, 1, 2, 5, 6] },
+  { id: "confirm", name: "Confirm", when: "Fits a pattern, but one condition needs a person to check it (or the ranker disagrees with the match)", who: "AI R&G reviewer confirms; process owner accepts", sla: "Same day; queue SLA 1 working day", cost: 0.0033, agents: ["reason", "explain"], on: [0, 1, 2, 5, 6] },
+  { id: "delta", name: "Delta", when: "Close to a pattern; a small, named difference", who: "Reviewer assesses the delta only; process owner accepts", sla: "2 to 3 days; SLA 3 working days", cost: 0.2772, agents: ["reason", "explain", "mitigate", "regulate", "critic"], on: [0, 1, 2, 3, 5, 6] },
+  { id: "full", name: "Full review", when: "No pattern fits, or the rating is High or Very High, or an obligation needs forum judgement", who: "Domains rate (federated); AI Risk Forum endorses; process owner accepts", sla: "1 to 2 weeks; SLAs domains 7, forum 10, accept 5 working days", cost: 0.3572, agents: ["reason", "explain", "mitigate", "regulate", "critic", "pack"], on: [0, 1, 2, 3, 4, 5, 6] },
+  { id: "stop", name: "Stop", when: "A prohibited use (for example full autonomy or an unacceptable-risk category)", who: "Reviewer confirms the stop and records the reason", sla: "SLA 1 working day", cost: 0, agents: [], on: [0, 1, 2, 5] },
+];
+const BIRTH = [["Collect", "A novel case is reviewed by people; at closure it leaves a precedent."], ["Group", "The daily miner groups cases that agree on purpose, deciding about people, tools and final rating."], ["Cluster", "Average-link on the weighted fingerprint; merge while similarity is 0.65 or more."], ["Propose", "Three or more cases make a proposal. The envelope is exactly what the members show."], ["Sign", "Each required team agrees its part; a changed envelope clears the sign-offs."], ["Decide", "The AI Risk Forum endorses, rejects or merges. The miner never changes a rating."], ["Use", "The next similar case matches the pattern: Express or Delta, not Full."]];
+const ORDER = ["intake", "extract", "reason", "explain", "mitigate", "regulate", "pack", "critic", "triage", "steward"];
+let laneSel = mem.lane || "delta", pulse = null;
+const short = (m) => { m = m || ""; if (m.startsWith("gpt-5-6-")) return "GPT-5.6 " + cap(m.slice(8)); return cap(m.replace("claude-", "").replace(/-5-5$/, " 5.5")); };
+function renderFlow() {
+  const L = LANES.find((l) => l.id === laneSel), by = Object.fromEntries(DATA.models.tasks.map((t) => [t.agent, t]));
+  const rows = ORDER.map((a) => { const t = by[a], used = L.agents.includes(a); return `<tr class="${used ? "used" : ""}"><td><b>${esc(t.title)}</b></td><td>${esc(t.why)}</td><td>${esc(short(t.model))}</td><td>${esc(short(t.fallback) || "none")}</td><td class="n">${usd(t.cost, 4)}</td></tr>`; }).join("");
+  $("#v-flow").innerHTML = `
+    <div class="lede"><h1>One case, from description to decision</h1><span class="meta">Agents draft, rules rate, people decide. Pick a lane to see who acts and what runs.</span></div>
+    <div class="tools"><div class="seg" role="group" aria-label="Lane">${LANES.map((l) => `<button type="button" data-lane="${l.id}" aria-pressed="${l.id === laneSel}">${l.name}</button>`).join("")}</div></div>
+    <div class="nodes" id="nodes">${NODES.map(([h, p], i) => `<div class="nd${L.on.includes(i) ? " on" : ""}" data-i="${i}"><h4>${h}</h4><p>${esc(p)}</p></div>`).join("")}</div>
+    <div class="card lane-d" style="margin-top:14px"><div><b>When the rules choose it</b>${esc(L.when)}</div><div><b>Who acts</b>${esc(L.who)}</div><div><b>Service level</b>${esc(L.sla)}</div><div><b>Model cost for this lane</b><span class="mono">${usd(L.cost, 4)}</span> a case${L.id === "full" ? ", including the pack drafter" : ""}${L.agents.length ? "" : ", no agent runs"}</div></div>
+    <div class="card" style="margin-top:16px"><h3>Which model where (highlighted: runs in this lane)</h3><div class="scroll" style="border:0"><table><thead><tr><th>Agent</th><th>Why this model</th><th>Model</th><th>Fallback</th><th class="n">A call</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p style="font-size:12px;color:var(--ink-2);margin-top:8px">The critic is a different model family from the drafters. Funded planning figure: $0.5383 for a full case event with a document and every agent. Prices come from the workbook's Model_Routing sheet; check them against the AI Factory price list.</p></div>
+    <div class="card" style="margin-top:16px"><h3>How a new pattern is born</h3><ol class="birth" id="birth" style="padding:0;margin:0">${BIRTH.map(([h, p]) => `<li><b>${h}</b>${esc(p)}</li>`).join("")}</ol>
+      <p style="font-size:12px;color:var(--ink-2);margin-top:8px">The 0.65 similarity and the minimum of three are defaults chosen in the build, not the bank's numbers. Calibrate them on the first months of real precedents.</p></div>`;
+  $$("#v-flow [data-lane]").forEach((el) => el.addEventListener("click", () => { laneSel = el.dataset.lane; mem.lane = laneSel; save(); renderFlow(); }));
+  startPulse(L);
+  if (!reduce) { const b = $("#birth"); b.classList.add("run"); }
+}
+function startPulse(L) {
+  clearInterval(pulse);
+  if (reduce) return;
+  let i = 0; const seq = L.on;
+  const tick = () => { $$("#nodes .nd").forEach((n) => n.classList.remove("lit")); const el = $(`#nodes .nd[data-i="${seq[i % seq.length]}"]`); if (el) el.classList.add("lit"); i++; };
+  tick(); pulse = setInterval(() => { if (S.view !== "flow") return clearInterval(pulse); tick(); }, 900);
+}
+
+/* ---------------------------------------------------------------- shared */
+function refreshCounts() {
+  $$("[data-count]").forEach((el) => {
+    const pre = el.dataset.count, total = +el.dataset.total, n = Object.keys(mem.done).filter((x) => mem.done[x] && x.startsWith(pre)).length;
+    el.textContent = el.hasAttribute("data-bare") ? `${n}/${total}` : `${n} of ${total}`;
+  });
+}
+document.addEventListener("change", (e) => {
+  const t = e.target; if (!t.matches || !t.matches("input[data-k]")) return;
+  if (t.checked) mem.done[t.dataset.k] = 1; else delete mem.done[t.dataset.k];
+  save(); refreshCounts(); if (S.view === "runbook") refreshRunbook();
+});
+let armed = 0;
+$("#reset").addEventListener("click", (e) => {
+  const b = e.currentTarget;
+  if (!armed) { armed = 1; b.textContent = "Press again to clear"; b.classList.add("arm"); setTimeout(() => { armed = 0; b.textContent = "Clear ticks"; b.classList.remove("arm"); }, 3500); return; }
+  mem.done = {}; save(); armed = 0; b.textContent = "Cleared"; b.classList.remove("arm"); setTimeout(() => (b.textContent = "Clear ticks"), 1500); render();
+});
+const RENDER = { plan: renderPlan, runbook: renderRunbook, money: renderMoney, flow: renderFlow };
+function render() { RENDER[S.view](); }
+function go(view, step) {
+  S.view = view;
+  $$(".view").forEach((v) => (v.hidden = v.id !== "v-" + view));
+  $$(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.view === view));
+  if (location.hash !== "#" + view) history.replaceState(null, "", "#" + view);
+  render();
+  if (step) { const el = document.getElementById("step-" + step); if (el) el.scrollIntoView({ block: "start" }); } else scrollTo(0, 0);
+}
+$$(".tab").forEach((t) => t.addEventListener("click", () => go(t.dataset.view)));
+addEventListener("hashchange", () => { const v = location.hash.slice(1); if (RENDER[v] && v !== S.view) go(v); });
+$("#foot").innerHTML = `<p>Draft for review. Figures are the investment-case workbook's. Dates after the Approval gate assume approval in December 2026; the 15 Dec date is a planning placeholder.</p>
+  <details><summary>What changed in 1.1</summary><ul>
+  <li>Closed and tested: the role is checked before the request body is read (R-01), market scope fails closed (R-11), an administrator cannot decide their own case (R-20), outbox lag and dead letters are alerted, shown on the Admin screen and can be requeued (R-08), the body limit equals the gateway's, SignalR is no longer provisioned (R-09).</li>
+  <li>Web server: source maps are no longer shipped. Interface: every table action is readable, the pattern panel ranks real engine scores, an accessibility scan of about 20 screens finds no violations, and the next question appears in 37 ms at the median on the build machine (not Azure).</li>
+  <li>Added: a SQL Server job in CI, a point-in-time-restore drill beside the two failover drills, disaster-recovery and performance runbooks. Tests: 326 backend, 21 unit, 17 browser.</li>
+  <li>The Word guide is rebuilt so Word opens it; the build now fails if the markup is one Word would reject.</li></ul></details>
+  <details><summary>What has not been run</summary><ul>
+  <li>No Azure deployment, <code>terraform validate</code> or <code>plan</code>. No SQL Server execution of migration 0002, <code>grant-identities.sql</code> or <code>verify-roles.sql</code>; the new SQL Server CI job is written but has not run.</li>
+  <li>No live language model: every agent result in the tests is from a deterministic stand-in, including the red-team run.</li>
+  <li>No Docker build, ZAP scan, pipeline run, penetration test, backup restore or failover. Every recovery time is a target. The k6 load scripts are syntax-checked only. Speed figures come from the build machine, not Azure.</li>
+  <li>Needs the bank: AI Factory contract and URL, regions, DNS and brand clearance, address spaces, TLS certificate, M7 workbook, Control Tower export mapping, 400 labelled past reviews.</li></ul></details>`;
+const start = location.hash.slice(1);
+go(RENDER[start] ? start : "plan");
+})();
+</script>
+</body>
+</html>
